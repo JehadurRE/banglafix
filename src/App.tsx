@@ -160,6 +160,21 @@ export default function App() {
                 <DiffPanel result={result} which="before" />
                 <DiffPanel result={result} which="after" />
               </div>
+              <div className="explain">
+                <p>
+                  <strong>হাইলাইট মানে কী:</strong> "আগে" ঘরে হাইলাইট করা অংশগুলো
+                  বদলানো হয়েছে, "পরে" ঘরে হাইলাইট করা অংশগুলো তার নতুন রূপ।
+                  অর্থ একই আছে — শুধু লেখার encoding/রূপ ঠিক করা হয়েছে।
+                </p>
+                <p lang="en">
+                  <strong>What the highlights mean:</strong> highlighted parts in
+                  "Before" were replaced; highlighted parts in "After" are what
+                  they became. The meaning is unchanged —{' '}
+                  {result.detected === 'bijoy'
+                    ? 'your text was in the old Bijoy encoding, and the same words are now in standard Unicode that every device can read.'
+                    : 'the same words were only standardized into clean Unicode character forms (for example, split letters joined back together).'}
+                </p>
+              </div>
               <div className="changed-list">
                 <h3>কী বদলেছে</h3>
                 <ul>
@@ -196,8 +211,11 @@ export default function App() {
           একই ফল পাবেন।
         </p>
         <p>
-          ASI:One চ্যাট লিংক শনিবার রেজিস্ট্রেশনের পর এখানে বসবে — আপাতত
-          এজেন্টের খসড়া রেপোতেই আছে।
+          ASI:One-এও BanglaFix এজেন্ট লাইভ — Agentverse-এ{' '}
+          <a href="https://agentverse.ai/agents/details/agent1q0rnuw00t3hm8cl9yms563mam2mlvtgyc6drsn7889r865p62xzs7yplmu3">
+            @banglafix
+          </a>{' '}
+          খুঁজুন, চ্যাটে লেখা পেস্ট করলেই ঠিক করে দেবে।
         </p>
       </footer>
     </main>
