@@ -75,13 +75,18 @@ export default function App() {
     [submitted],
   );
 
+  // The shown result belongs to the text as it was when Fix was clicked.
+  // If the input has changed since, the result (and Copy) is stale —
+  // disable Copy and say so, instead of copying the old text (peer feedback).
+  const stale = result !== null && input !== submitted;
+
   function handleFix() {
     setCopied(false);
     setSubmitted(input);
   }
 
   async function handleCopy() {
-    if (!result) return;
+    if (!result || stale) return;
     try {
       await navigator.clipboard.writeText(result.fixed);
       setCopied(true);
@@ -110,7 +115,10 @@ export default function App() {
         <textarea
           id="paste"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setCopied(false);
+          }}
           placeholder="যেমন: Avgvi ‡mvbvi evsjv"
           rows={5}
         />
@@ -197,8 +205,14 @@ export default function App() {
             ঠিক করা লেখা
           </label>
           <textarea id="fixed" readOnly value={result.fixed} rows={5} />
+          {stale && (
+            <p className="stale-note" role="status">
+              লেখা বদলেছে — আবার "ঠিক করুন" চাপুন। / Text changed — run
+              "Fix my Bangla" again before copying.
+            </p>
+          )}
           <div className="actions">
-            <button className="btn-primary" onClick={handleCopy}>
+            <button className="btn-primary" onClick={handleCopy} disabled={stale}>
               {copied ? 'কপি হয়েছে ✓' : 'কপি করুন'}
             </button>
           </div>

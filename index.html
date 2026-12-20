@@ -8,6 +8,14 @@
       content="BanglaFix — paste Bijoy or messy Unicode Bangla text, get clean Unicode back, with a before/after diff."
     />
     <title>BanglaFix — বাংলা ঠিক করুন</title>
+    <!-- Embed a Bengali webfont so glyphs never render as tofu boxes on
+         systems without a Bengali font installed (peer feedback). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>
