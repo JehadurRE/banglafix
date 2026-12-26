@@ -9,6 +9,11 @@ open and paste into, plus a thin ASI:One chat agent that fixes text the
 same way. One shared fixer powers both, so the web app and the agent can
 never disagree.
 
+[![BanglaFix demo: Bijoy text is pasted in and converted to clean Unicode Bangla, with a before/after diff](docs/demo.gif)](docs/demo.png)
+
+Demo recorded with rolltape ([demo/demo.tape](demo/demo.tape)).
+Poster frame: [docs/demo.png](docs/demo.png).
+
 ## Real examples
 
 These are real outputs from the fixer, checked by the test suite
@@ -89,6 +94,7 @@ server/fix-server.mjs   # POST /api/fix + GET /health
 agent/                  # ASI:One chat agent skeleton (Python, uAgents)
 tests/test-fixer.mjs    # fixer tests
 docs/CHANGELOG.md       # v0.1.0 → v1.0 (Day 1)
+demo/demo.tape          # rolltape demo script (GIF + poster in docs/)
 ```
 
 ## Status
