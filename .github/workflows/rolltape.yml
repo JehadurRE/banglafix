@@ -21,3 +21,5 @@ jobs:
           tapes: |
             demo/demo.tape
           serve: npx vite preview --port 4173 --host 127.0.0.1
+          # rolltape@v0 artifact upload fails (ACTIONS_RUNTIME_TOKEN); PR comment still posts
+          upload: false
