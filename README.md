@@ -11,8 +11,8 @@ never disagree.
 
 [![BanglaFix demo: Bijoy text is pasted in and converted to clean Unicode Bangla, with a before/after diff](docs/demo.gif)](docs/demo.png)
 
-Demo recorded with rolltape ([demo/demo.tape](demo/demo.tape)).
-Poster frame: [docs/demo.png](docs/demo.png).
+Demo recorded with [rolltape](https://github.com/JehadurRE/rolltape) 0.6.0 ([demo/demo.tape](demo/demo.tape)) — Bangla title card and captions, chapters, spring camera.
+Poster frame: [docs/demo.png](docs/demo.png). Interactive player (self-contained, works offline): [docs/demo.html](docs/demo.html). CI re-renders it on every PR via `JehadurRE/rolltape@v0` ([.github/workflows/rolltape.yml](.github/workflows/rolltape.yml)).
 
 ## Real examples
 

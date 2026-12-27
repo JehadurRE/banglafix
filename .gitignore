@@ -3,3 +3,4 @@ dist/
 agent/.venv/
 .env
 .DS_Store
+.rolltape/
