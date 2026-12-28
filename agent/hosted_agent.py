@@ -1,9 +1,15 @@
 """BanglaFix — hosted ASI:One chat agent (Agentverse).
 
-Paste this into Agentverse "Create an Agent" (hosted). It takes pasted
-Bangla text on ASI:One and returns clean Unicode with a short "what
-changed" list. The fix comes from the BanglaFix web app's public
-POST /api/fix endpoint, so the agent and the web app always agree.
+Try the web app first: https://banglafix.vercel.app — paste Bijoy,
+mixed, or messy Unicode Bangla and get clean Unicode back instantly,
+no login.
+
+Paste this into Agentverse "Create an Agent" (hosted). It does the
+same fix in ASI:One chat: pasted Bangla text in, clean Unicode with
+a short "what changed" list out. The fix comes from the BanglaFix
+web app's public POST /api/fix endpoint, so the agent and the web
+app always agree. Scope: encoding conversion and Unicode
+normalisation only; spelling and grammar are left exactly as written.
 """
 
 import json
@@ -49,6 +55,11 @@ def build_reply(result: dict) -> str:
             lines.append(f"• {step}")
         if result["detected"] == "bijoy":
             lines.append("• Detected: Bijoy / Sutonny MJ text")
+        elif result["detected"] == "mixed":
+            lines.append(
+                "• Detected: mixed Bijoy + Unicode text — only the Bijoy "
+                "parts were converted, the Unicode parts are unchanged"
+            )
     lines += ["", f"Paste more text, or use the web app: {WEB_APP_URL}"]
     return "\n".join(lines)
 
@@ -67,10 +78,11 @@ async def handle_message(ctx: Context, sender: str, msg: ChatMessage):
 
     if not text or text.lower() in {"hi", "hello", "hey", "help", "start"}:
         reply = (
-            "Hi, I'm BanglaFix. Paste some Bangla text and I will fix it — "
-            "legacy Bijoy / Sutonny MJ or messy Unicode — and show you "
-            "exactly what changed.\n\n"
-            "Try: Avgvi ‡mvbvi evsjv"
+            "Hi, I'm BanglaFix. Try the web app: https://banglafix.vercel.app "
+            "— or paste Bangla text here and I will fix it: legacy Bijoy, "
+            "mixed Bijoy + Unicode, or messy Unicode, showing exactly what "
+            "changed. Spelling and grammar stay as written.\n\n"
+            "Try: আমি ঢাকা\u09DF থাকি। Avgvi ‡mvbvi evsjv|"
         )
     else:
         try:

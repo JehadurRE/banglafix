@@ -6,44 +6,97 @@ import type { FixResult } from '../shared/fixer.mjs';
 // normal form the editor stored: \u09DC = ড়, \u09DF = য় (composed),
 // \u09A1\u09BC = ড + nukta, \u09AF\u09BC = য + nukta (decomposed).
 const SAMPLES = [
-  { label: 'Bijoy উদাহরণ', text: 'Avgvi ‡mvbvi evsjv' },
+  { id: 'bijoy', label: 'Bijoy উদাহরণ', text: 'Avgvi ‡mvbvi evsjv' },
   {
+    id: 'mixed',
+    label: 'মিশ্র Bijoy + Unicode উদাহরণ',
+    text: 'আমি ঢাকা\u09DF থাকি। Avgvi ‡mvbvi evsjv| আমি তোমা\u09DF ভালোবাসি।',
+  },
+  {
+    id: 'messy',
     label: 'অগোছালো Unicode উদাহরণ',
     text: 'আমার বা\u09A1\u09BCি ঢাকা। তোমা\u09AF\u09BC ভালোবাসি।',
   },
   {
+    id: 'clean',
     label: 'পরিষ্কার লেখা উদাহরণ',
     text: 'আমার সোনার বাংলা, আমি তোমা\u09DF ভালোবাসি।',
   },
 ];
 
 const DETECTION_LABEL: Record<FixResult['detected'], string> = {
-  bijoy: 'Bijoy ধরা পড়েছে — Unicode-এ বদলানো হবে',
+  bijoy: 'Bijoy ধরা পড়েছে — Unicode-এ বদলানো হয়েছে',
+  mixed: 'মিশ্র লেখা — শুধু Bijoy অংশ Unicode-এ বদলানো হয়েছে',
   unicode: 'Unicode বাংলা',
   other: 'বাংলা লেখা পাওয়া যায়নি — যেমন আছে তেমনই থাকবে',
   empty: '',
 };
 
-function DiffPanel({ result, which }: { result: FixResult; which: 'before' | 'after' }) {
-  const chunks = result.changes.filter((c) =>
-    which === 'before' ? c.type !== 'add' : c.type !== 'del',
-  );
+/**
+ * Before/after panels rendered from fixer segments, so converted,
+ * normalised and unchanged parts are visually distinct in the result:
+ * converted = green highlight, normalised = amber highlight,
+ * unchanged = plain text. The Before panel shows the same spans in
+ * their original form (converted source struck through in red).
+ */
+function SegmentPanel({ result, which }: { result: FixResult; which: 'before' | 'after' }) {
   return (
     <div className="diff-panel">
-      <h3>{which === 'before' ? 'আগে' : 'পরে'}</h3>
+      <h3>{which === 'before' ? 'আগে / Before' : 'পরে / After'}</h3>
       <p className="diff-text">
-        {chunks.map((c, i) => (
+        {result.segments.map((seg, i) => (
           <span
             key={i}
             className={
-              c.type === 'del' ? 'tok-del' : c.type === 'add' ? 'tok-add' : undefined
+              seg.type === 'unchanged'
+                ? 'seg-unchanged'
+                : which === 'before'
+                  ? seg.type === 'converted'
+                    ? 'seg-converted-before'
+                    : 'seg-normalized'
+                  : seg.type === 'converted'
+                    ? 'seg-converted'
+                    : 'seg-normalized'
+            }
+            title={
+              seg.type === 'converted'
+                ? 'Bijoy থেকে Unicode-এ বদলানো হয়েছে / Converted from Bijoy'
+                : seg.type === 'normalized'
+                  ? 'Unicode রূপ ঠিক করা হয়েছে / Unicode forms standardised'
+                  : 'যেমন ছিল তেমনই আছে / Left unchanged'
             }
           >
-            {c.text}
+            {which === 'before' ? seg.source : seg.text}
           </span>
         ))}
       </p>
     </div>
+  );
+}
+
+function HighlightLegend({ result }: { result: FixResult }) {
+  const has = (type: string) => result.segments.some((s) => s.type === type);
+  return (
+    <ul className="legend" aria-label="হাইলাইটের অর্থ / What the highlights mean">
+      {has('converted') && (
+        <li>
+          <span className="legend-swatch seg-converted">ক</span> Bijoy থেকে
+          বদলানো / Converted from Bijoy
+        </li>
+      )}
+      {has('normalized') && (
+        <li>
+          <span className="legend-swatch seg-normalized">ক</span> Unicode রূপ
+          ঠিক করা / Unicode standardised
+        </li>
+      )}
+      {has('unchanged') && (
+        <li>
+          <span className="legend-swatch seg-unchanged">ক</span> যেমন ছিল
+          তেমনই / Left unchanged
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -52,18 +105,10 @@ export default function App() {
   const [submitted, setSubmitted] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // Deep-link a sample: ?sample=bijoy | messy | clean
+  // Deep-link a sample: ?sample=bijoy | mixed | messy | clean
   useEffect(() => {
     const sample = new URLSearchParams(window.location.search).get('sample');
-    const found = SAMPLES.find((s) =>
-      sample === 'bijoy'
-        ? s.label.startsWith('Bijoy')
-        : sample === 'messy'
-          ? s.label.startsWith('অগোছালো')
-          : sample === 'clean'
-            ? s.label.startsWith('পরিষ্কার')
-            : false,
-    );
+    const found = SAMPLES.find((s) => s.id === sample);
     if (found) {
       setInput(found.text);
       setSubmitted(found.text);
@@ -103,8 +148,12 @@ export default function App() {
           BanglaFix <span className="hero-bn">— বাংলা ঠিক করুন</span>
         </h1>
         <p className="tagline">
-          Bijoy বা অগোছালো Unicode বাংলা পেস্ট করুন — পরিষ্কার Unicode ফেরত
-          পান, কী বদলেছে দেখতে দেখতে।
+          Bijoy, মিশ্র বা অগোছালো Unicode বাংলা পেস্ট করুন — পরিষ্কার Unicode
+          ফেরত পান, কী বদলেছে দেখতে দেখতে।
+        </p>
+        <p className="tagline tagline-en" lang="en">
+          Paste legacy Bijoy, mixed, or messy Unicode Bangla and get clean
+          Unicode back instantly — converted parts highlighted, no login.
         </p>
       </header>
 
@@ -165,22 +214,29 @@ export default function App() {
           {result.changed ? (
             <>
               <div className="diff-grid">
-                <DiffPanel result={result} which="before" />
-                <DiffPanel result={result} which="after" />
+                <SegmentPanel result={result} which="before" />
+                <SegmentPanel result={result} which="after" />
               </div>
+              <HighlightLegend result={result} />
               <div className="explain">
                 <p>
-                  <strong>হাইলাইট মানে কী:</strong> "আগে" ঘরে হাইলাইট করা অংশগুলো
-                  বদলানো হয়েছে, "পরে" ঘরে হাইলাইট করা অংশগুলো তার নতুন রূপ।
-                  অর্থ একই আছে — শুধু লেখার encoding/রূপ ঠিক করা হয়েছে।
+                  <strong>হাইলাইট মানে কী:</strong> সবুজ অংশ Bijoy থেকে
+                  Unicode-এ বদলানো হয়েছে, হলুদ অংশের Unicode রূপ ঠিক করা
+                  হয়েছে, আর হাইলাইট ছাড়া অংশ যেমন ছিল তেমনই আছে। অর্থ একই
+                  আছে — শুধু লেখার encoding/রূপ ঠিক করা হয়েছে, বানান বা
+                  ব্যাকরণ বদলানো হয়নি।
                 </p>
                 <p lang="en">
-                  <strong>What the highlights mean:</strong> highlighted parts in
-                  "Before" were replaced; highlighted parts in "After" are what
-                  they became. The meaning is unchanged —{' '}
-                  {result.detected === 'bijoy'
-                    ? 'your text was in the old Bijoy encoding, and the same words are now in standard Unicode that every device can read.'
-                    : 'the same words were only standardized into clean Unicode character forms (for example, split letters joined back together).'}
+                  <strong>What the highlights mean:</strong> green parts were
+                  converted from Bijoy to Unicode, amber parts had their
+                  Unicode character forms standardised, and unhighlighted
+                  parts were left exactly as written. The meaning is
+                  unchanged —{' '}
+                  {result.detected === 'mixed'
+                    ? 'only the Bijoy parts of your mixed text were converted; the Unicode parts were not touched.'
+                    : result.detected === 'bijoy'
+                      ? 'your text was in the old Bijoy encoding, and the same words are now in standard Unicode that every device can read.'
+                      : 'the same words were only standardized into clean Unicode character forms (for example, split letters joined back together).'}
                 </p>
               </div>
               <div className="changed-list">
@@ -221,15 +277,17 @@ export default function App() {
 
       <footer className="footer">
         <p>
-          ওয়েব অ্যাপ আর ASI:One এজেন্ট — দুটোই একই fixer চালায়, তাই দুটোতেই
-          একই ফল পাবেন।
+          BanglaFix ওয়েব অ্যাপ:{' '}
+          <a href="https://banglafix.vercel.app">banglafix.vercel.app</a> —
+          লগইন ছাড়াই, পেস্ট করলেই সঙ্গে সঙ্গে ঠিক। শুধু encoding ঠিক করে;
+          বানান/ব্যাকরণ যেমন লিখেছেন তেমনই থাকে।
         </p>
         <p>
-          ASI:One-এও BanglaFix এজেন্ট লাইভ — Agentverse-এ{' '}
+          একই fixer ASI:One এজেন্টেও চলে — Agentverse-এ{' '}
           <a href="https://agentverse.ai/agents/details/agent1q0rnuw00t3hm8cl9yms563mam2mlvtgyc6drsn7889r865p62xzs7yplmu3">
             @banglafix
           </a>{' '}
-          খুঁজুন, চ্যাটে লেখা পেস্ট করলেই ঠিক করে দেবে।
+          খুঁজুন, চ্যাটে লেখা পেস্ট করলেই একই ফল পাবেন।
         </p>
       </footer>
     </main>

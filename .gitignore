@@ -4,3 +4,4 @@ agent/.venv/
 .env
 .DS_Store
 .rolltape/
+__pycache__/

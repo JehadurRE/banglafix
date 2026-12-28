@@ -1,15 +1,18 @@
 """BanglaFix — ASI:One chat agent (Fetch.ai / uAgents, Agent Chat Protocol 0.3.0).
 
-What it does: chats with a user on ASI:One, takes pasted Bangla text,
-and returns the cleaned Unicode version with a short "what changed"
-list. The deterministic fix comes from the web app's POST /api/fix
-endpoint (see fixer_client.py) — the agent never re-implements the
-Bijoy mapping. Proofreading is an optional, clearly-labelled extra
-layer that only runs when an ASI:One API key is configured.
+Try the web app first: https://banglafix.vercel.app — paste Bijoy,
+mixed, or messy Unicode Bangla and get clean Unicode back instantly,
+no login. This agent does the same fix in ASI:One chat: it takes
+pasted Bangla text and returns the cleaned Unicode version with a
+short "what changed" list. The deterministic fix comes from the web
+app's POST /api/fix endpoint (see fixer_client.py) — the agent never
+re-implements the Bijoy mapping. Scope: encoding conversion and
+Unicode normalisation only; spelling and grammar are left exactly as
+written.
 
 Setup (see README.md in this folder):
-  1. Copy .env.example to .env and fill in ASI1_API_KEY (from asi1.ai)
-     and AGENT_SEED. Never commit .env.
+  1. Copy .env.example to .env and fill in AGENT_SEED.
+     Never commit .env.
   2. pip install -r requirements.txt
   3. Run the fix server (or point WEB_API_URL at the hosted one).
   4. python agent.py — copy the agent1q... address, connect the
@@ -36,22 +39,14 @@ from uagents_core.contrib.protocols.chat import (
 
 AGENT_NAME = "BanglaFix"
 AGENT_DESCRIPTION = (
-    "Fixes Bangla text: converts legacy Bijoy / Sutonny MJ to Unicode, "
-    "normalizes messy Unicode, and proofreads Bangla."
+    "Try it at https://banglafix.vercel.app — paste legacy Bijoy, mixed, "
+    "or messy Unicode Bangla and get clean Unicode back instantly, no "
+    "login. This agent does the same fix in chat: it converts the Bijoy "
+    "parts to Unicode and normalizes messy Unicode, leaving spelling "
+    "and grammar exactly as written."
 )
 WEB_API_URL = os.environ.get("WEB_API_URL", "http://localhost:8787")
-WEB_APP_URL = os.environ.get("WEB_APP_URL", "").strip()
-ASI1_API_KEY = os.environ.get("ASI1_API_KEY", "").strip()
-
-SYSTEM_PROMPT = (
-    "You are BanglaFix, an expert assistant for Bangla text. You only help "
-    "with Bangla text: converting legacy Bijoy / Sutonny MJ to Unicode, "
-    "normalising messy Unicode Bangla, and proofreading Bangla. If the user "
-    "asks about any other topic, politely say you only fix Bangla text and "
-    "ask them to paste Bangla text. Never invent content. Never change the "
-    "meaning. Preserve English words, names, and numbers unless the user "
-    "asks you to change them. Always show what you changed."
-)
+WEB_APP_URL = os.environ.get("WEB_APP_URL", "https://banglafix.vercel.app").strip()
 
 
 def extract_text(msg: ChatMessage) -> str:
@@ -74,42 +69,14 @@ def build_reply(result: dict) -> str:
             lines.append(f"• {step}")
         if result["detected"] == "bijoy":
             lines.append("• Detected: Bijoy / Sutonny MJ text")
+        elif result["detected"] == "mixed":
+            lines.append(
+                "• Detected: mixed Bijoy + Unicode text — only the Bijoy "
+                "parts were converted, the Unicode parts are unchanged"
+            )
     if WEB_APP_URL:
-        lines += ["", f"Paste more text, or upload a .docx on the web app: {WEB_APP_URL}"]
+        lines += ["", f"Paste more text, or use the web app: {WEB_APP_URL}"]
     return "\n".join(lines)
-
-
-def proofread_suggestions(fixed_text: str) -> list:
-    """Optional ASI:One proofreading. Suggestions only, never rewrites.
-
-    Returns a list of {original, suggestion, reason} (Bangla reasons).
-    Returns [] when no key is configured or the call fails.
-    """
-    if not ASI1_API_KEY or not fixed_text.strip():
-        return []
-    try:
-        from openai import OpenAI
-
-        client = OpenAI(api_key=ASI1_API_KEY, base_url="https://api.asi1.ai/v1")
-        prompt = (
-            "Proofread this Bangla text. Return a JSON list of suggestions only: "
-            "each with the original span, the suggested span, and a one-line "
-            "reason in Bangla. Do not rewrite the whole text. Do not change "
-            "the meaning, the person's name, or numbers. If the text is already "
-            f"correct, return an empty list. Text: \"\"\"{fixed_text}\"\"\""
-        )
-        resp = client.chat.completions.create(
-            model="asi1",
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": prompt},
-            ],
-        )
-        import json
-
-        return json.loads(resp.choices[0].message.content or "[]")
-    except Exception:
-        return []
 
 
 def now():
@@ -139,8 +106,11 @@ async def handle_fix_request(ctx: Context, sender: str, msg: ChatMessage):
     text = extract_text(msg)
     if not text:
         reply = (
-            "Paste some Bangla text and I will fix it — Bijoy / Sutonny MJ "
-            "or messy Unicode, and I will show you exactly what changed."
+            "Hi, I'm BanglaFix. Try the web app: https://banglafix.vercel.app "
+            "— or paste Bangla text here and I will fix it: legacy Bijoy, "
+            "mixed Bijoy + Unicode, or messy Unicode, showing exactly what "
+            "changed. Spelling and grammar stay as written.\n\n"
+            "Try: আমি ঢাকা\u09DF থাকি। Avgvi ‡mvbvi evsjv|"
         )
     else:
         try:
@@ -161,14 +131,6 @@ async def handle_fix_request(ctx: Context, sender: str, msg: ChatMessage):
             return
 
         reply = build_reply(result)
-        suggestions = proofread_suggestions(result["fixed"])
-        if suggestions:
-            reply += "\n\nProofreading suggestions:"
-            for s in suggestions[:5]:
-                reply += (
-                    f"\n• “{s.get('original', '')}” → “{s.get('suggestion', '')}”"
-                    f" — {s.get('reason', '')}"
-                )
 
     await ctx.send(
         sender,
@@ -185,5 +147,4 @@ agent.include(protocol, publish_manifest=True)
 if __name__ == "__main__":
     print(f"BanglaFix agent starting (protocol {chat_protocol_spec.name} {chat_protocol_spec.version})")
     print(f"Fixer API: {WEB_API_URL}")
-    print("Proofreading:", "enabled (ASI:One)" if ASI1_API_KEY else "off — set ASI1_API_KEY to enable")
     agent.run()
