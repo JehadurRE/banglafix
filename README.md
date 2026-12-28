@@ -1,13 +1,29 @@
 # BanglaFix
 
-**Paste Bijoy or messy Unicode Bangla. Get clean Unicode back — with a
-before/after diff that shows exactly what changed.**
+**Try it now: <https://banglafix.vercel.app>** — no login, paste and
+get clean Unicode back instantly.
 
-BanglaFix is the starter for [Merry Shipmas 2026](https://merryshipmas.com)
-(Fetch.ai Main Challenge — *Get your agent hired*): a web app anyone can
-open and paste into, plus a thin ASI:One chat agent that fixes text the
-same way. One shared fixer powers both, so the web app and the agent can
-never disagree.
+*Paste legacy Bijoy, mixed Bijoy + Unicode, or messy Unicode Bangla
+and get clean Unicode back — with the converted parts highlighted.*
+
+**বিজয়, মিশ্র বা অগোছালো Unicode বাংলা পেস্ট করুন — পরিষ্কার Unicode
+ফেরত পান, কোন অংশ বদলেছে হাইলাইটে দেখতে দেখতে।**
+
+![Mixed Bijoy + Unicode sample in BanglaFix: the Bijoy sentence is highlighted green in the After panel as converted, the Unicode sentences around it are unhighlighted and unchanged, with a legend explaining converted vs unchanged](docs/mixed-highlight.png)
+
+The screenshot is the one-click mixed sample
+(<https://banglafix.vercel.app/?sample=mixed>): only the Bijoy
+sentence converts (green); the Unicode sentences around it come back
+exactly as written (unhighlighted). Amber marks words whose Unicode
+character forms were standardised. Spelling and grammar are never
+changed — BanglaFix fixes encoding, not wording.
+
+BanglaFix started as an entry for
+[Merry Shipmas 2026](https://merryshipmas.com) (Fetch.ai Main
+Challenge — *Get your agent hired*). The website above is the main
+product; a thin ASI:One chat agent (`@banglafix` on Agentverse) does
+the same fix in chat. One shared fixer powers both, so the web app
+and the agent can never disagree.
 
 [![BanglaFix demo: Bijoy text is pasted in and converted to clean Unicode Bangla, with a before/after diff](docs/demo.gif)](docs/demo.png)
 
@@ -22,25 +38,34 @@ These are real outputs from the fixer, checked by the test suite
 | You paste | You get back | What happened |
 |---|---|---|
 | `Avgvi ‡mvbvi evsjv` | `আমার সোনার বাংলা` | Bijoy / Sutonny MJ detected and converted to Unicode |
+| `আমি ঢাকায় থাকি। Avgvi ‡mvbvi evsjv\| আমি তোমায় ভালোবাসি।` | `আমি ঢাকায় থাকি। আমার সোনার বাংলা। আমি তোমায় ভালোবাসি।` | Mixed Bijoy + Unicode — only the Bijoy sentence converted (highlighted green in the app); the Unicode sentences unchanged |
 | `আমার বাড়ি ঢাকা। তোমায় ভালোবাসি।` — typed with decomposed nukta (ড + nukta, য + nukta; looks identical, different bytes) | `আমার বাড়ি ঢাকা। তোমায় ভালোবাসি।` — same words, nukta composed into clean Unicode | Unicode normalised — nukta forms composed |
 | `আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।` | unchanged | Already clean Unicode — nothing to fix |
 | `Hello world, this is English only.` | unchanged | No Bangla text — left alone |
 
-The web app shows the same thing as a visual diff: removed words struck
-through in red, added words highlighted in green, with a "what changed"
-list underneath. Try it in one click: `?sample=bijoy`, `?sample=messy`,
-`?sample=clean`.
+The web app shows the same thing as a before/after view with segment
+highlights — converted parts green, Unicode-standardised parts amber,
+unchanged parts plain — plus a legend and a "what changed" list
+underneath. Try it in one click on
+<https://banglafix.vercel.app>: `?sample=bijoy`, `?sample=mixed`,
+`?sample=messy`, `?sample=clean`.
 
 ## How it works
 
 One module is the single source of truth — `shared/fixer.mjs`:
 
-1. **Detect** — Bijoy, Unicode Bangla, other, or empty
-   (`shouldConvertAsBijoy` / `hasBengaliUnicode` from `bijoy2unicode`).
-2. **Convert** — Bijoy → Unicode with `convertBijoyToUnicode`.
+1. **Segment** — split the paste into Bijoy spans, Unicode Bangla
+   spans, and everything else (English, numbers, URLs stay untouched).
+   A Bijoy span is anchored on high-byte marker tokens (`‡`, `†`, `Ü`
+   …) and expanded over adjacent plausible Bijoy words, stopping at
+   English words and sentence punctuation.
+2. **Convert** — only the Bijoy spans, with `convertBijoyToUnicode`.
+   Converting mixed text whole would corrupt the Unicode parts, so
+   they are never fed to the converter.
 3. **Normalise** — nukta, composition and invisible characters with
    `bangla-normalize`.
-4. **Diff** — a word-level diff of before vs after.
+4. **Report** — per-segment spans (`converted` / `normalized` /
+   `unchanged`) for the highlight view, plus a word-level diff.
 
 The web app runs that module in the browser. The fix server
 (`server/fix-server.mjs`) runs the same module behind `POST /api/fix`.
@@ -59,21 +84,21 @@ npm run dev        # http://localhost:5173
 npm run server     # POST http://localhost:8787/api/fix { "text": "..." }
 
 # Tests
-npm test                    # fixer: Bijoy, messy Unicode, clean, English
+npm test                    # fixer: Bijoy, mixed, messy Unicode, clean, English
 python agent/test_agent.py  # agent returns the same cleaned text as the web app
 ```
 
 ## The agent
 
 `agent/` is a Python [uAgents](https://fetch.ai) chat agent (Agent Chat
-Protocol 0.3.0). It chats on ASI:One, takes pasted Bangla text, and
-replies with the fixed text plus a short "what changed" list. With an
-ASI:One API key configured it also offers proofreading suggestions as a
-separate list — never silent rewrites. Without a key, the deterministic
-fix still works and proofreading stays off.
+Protocol 0.3.0) that does the same fix as the
+[website](https://banglafix.vercel.app) inside ASI:One chat: pasted
+Bangla text in, fixed text plus a short "what changed" list out.
+Scope is encoding conversion and Unicode normalisation only —
+spelling and grammar are left exactly as written.
 
 ```bash
-cp agent/.env.example agent/.env   # fill in ASI1_API_KEY + AGENT_SEED (yours, never shared)
+cp agent/.env.example agent/.env   # fill in AGENT_SEED (yours, never shared)
 pip install -r agent/requirements.txt
 python agent/agent.py
 ```
@@ -87,9 +112,9 @@ steps are in `agent/README.md` and the onboarding packet
 ## Project layout
 
 ```
-shared/fixer.mjs        # the one fixer: detect → convert → normalise → diff
+shared/fixer.mjs        # the one fixer: segment → convert → normalise → report
 src/                    # web app (Vite + React + TypeScript)
-public/samples/         # bijoy / messy-unicode / clean sample texts
+public/samples/         # bijoy / mixed / messy-unicode / clean sample texts
 server/fix-server.mjs   # POST /api/fix + GET /health
 agent/                  # ASI:One chat agent skeleton (Python, uAgents)
 tests/test-fixer.mjs    # fixer tests

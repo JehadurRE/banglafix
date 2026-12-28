@@ -24,6 +24,8 @@ CASES = [
      "আমার বা\u09DCি ঢাকা। তোমা\u09DF ভালোবাসি।", "unicode"),
     ("আমার সোনার বাংলা, আমি তোমা\u09DF ভালোবাসি।",
      "আমার সোনার বাংলা, আমি তোমা\u09DF ভালোবাসি।", "unicode"),
+    ("আমি ঢাকা\u09DF থাকি। Avgvi ‡mvbvi evsjv| আমি তোমা\u09DF ভালোবাসি।",
+     "আমি ঢাকা\u09DF থাকি। আমার সোনার বাংলা। আমি তোমা\u09DF ভালোবাসি।", "mixed"),
     ("Hello world, this is English only.",
      "Hello world, this is English only.", "other"),
 ]

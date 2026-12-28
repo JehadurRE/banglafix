@@ -6,8 +6,10 @@
   --line: #ead9de;
   --pink: #ec4899;
   --pink-dark: #be185d;
-  --green-bg: #dcfce7;
-  --green-ink: #166534;
+  --green-bg: #bbf7d0;
+  --green-ink: #14532d;
+  --amber-bg: #fde68a;
+  --amber-ink: #78350f;
   --red-bg: #fde8e8;
   --red-ink: #b91c1c;
 }
@@ -51,6 +53,11 @@ body {
   color: var(--muted);
   margin: 0;
   font-size: 1.05rem;
+}
+
+.tagline-en {
+  margin-top: 4px;
+  font-size: 0.98rem;
 }
 
 .card {
@@ -197,7 +204,18 @@ button:disabled {
   line-height: 1.7;
 }
 
-.tok-del {
+/* Segment highlights: converted vs normalised vs unchanged must be
+   distinguishable at a glance, including in screenshots. */
+.seg-converted {
+  background: var(--green-bg);
+  color: var(--green-ink);
+  font-weight: 700;
+  border-bottom: 3px solid #16a34a;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.seg-converted-before {
   background: var(--red-bg);
   color: var(--red-ink);
   text-decoration: line-through;
@@ -205,11 +223,47 @@ button:disabled {
   padding: 0 2px;
 }
 
-.tok-add {
-  background: var(--green-bg);
-  color: var(--green-ink);
+.seg-normalized {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border-bottom: 3px dotted #d97706;
   border-radius: 3px;
   padding: 0 2px;
+}
+
+.seg-unchanged {
+  color: var(--ink);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  min-width: 1.5em;
+  text-align: center;
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 1.5;
+}
+
+.legend-swatch.seg-unchanged {
+  border: 1px dashed var(--line);
+  background: #fffdf9;
 }
 
 .changed-list h3 {

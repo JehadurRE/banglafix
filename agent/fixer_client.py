@@ -17,8 +17,9 @@ import urllib.request
 def fix_via_web_api(text, api_url=None):
     """Send text to the fixer API and return its result dict.
 
-    Result keys: input, fixed, detected, steps, changed, changes,
-    changedWords. Raises on network/HTTP errors so the caller can
+    Result keys: input, fixed, detected (bijoy | mixed | unicode |
+    other | empty), steps, changed, changes, changedWords, segments
+    (converted / normalized / unchanged spans of the result). Raises on network/HTTP errors so the caller can
     reply with a friendly fallback instead of a wrong answer.
     """
     base = (api_url or os.environ.get("WEB_API_URL", "http://localhost:8787")).rstrip("/")

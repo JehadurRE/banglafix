@@ -1,3 +1,17 @@
+# Unreleased — judge feedback fixes
+
+- Mixed Bijoy + Unicode text now converts segment by segment: only the
+  Bijoy spans convert, Unicode/English parts come back unchanged, and
+  the result highlights converted (green) vs normalised (amber) vs
+  unchanged (plain) parts with a legend. One-click mixed sample added
+  (`?sample=mixed`).
+- Website (https://banglafix.vercel.app) now leads the README, agent
+  listing copy and site footer, with a one-line English tagline.
+- Removed the proofreading claim and the optional LLM proofreading
+  code: the hosted agent never ran it, so the claim was not true in
+  practice. BanglaFix fixes encoding and Unicode forms only; spelling
+  and grammar are left exactly as written.
+
 # v0.1.0 — starter (11 Dec 2026)
 
 - Web app: paste Bijoy / messy Unicode Bangla, get clean Unicode back,
